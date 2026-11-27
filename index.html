@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Life list">
 <title>Life list</title>
-<!-- AppReporter: automatic crash reports, no feedback button. In the portfolio, Netlify stamps data-version at build. -->
+<!-- AppReporter: automatic crash reports, no feedback button. npm run deploy stamps data-version (scripts/deploy.mjs). -->
 <script src="app-reporter.js" data-app="lifelist" data-endpoint="https://relay.robmakes.app"
         data-version="0-dev" data-button="false"></script>
 <script>
@@ -733,7 +733,53 @@
   }
   const writeIndex = () => store.set(INDEX_KEY, JSON.stringify(lists)).catch(()=>{});
 
+  /* Moving address: an old copy of the app (robmakes.app/apps/life-list/)
+     packs its lists into the link as #move=<data> and sends you here. The
+     data stays in the #fragment, so it never reaches a server. Into an empty
+     browser everything goes in as it was; otherwise the moved lists are added
+     next to yours. Each move has an id, so opening the same link twice
+     doesn't add the lists twice. */
+  async function unpackMove(s){
+    const [kind, data] = s.split(".");
+    const bin = Uint8Array.from(atob(data.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
+    if(kind==="z"){
+      const out = new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
+      return JSON.parse(await out.text());
+    }
+    return JSON.parse(new TextDecoder().decode(bin));
+  }
+  async function takeMove(){
+    const m = location.hash.match(/^#move=(.+)$/);
+    if(!m) return;
+    history.replaceState(null, "", location.pathname + location.search);   // drop the data from the address bar
+    let p; try{ p = await unpackMove(m[1]); }catch(e){ setTimeout(()=>toast("Couldn’t read the moved lists — use a backup instead",null),900); return; }
+    if(!p || !p.id || !p.keys || typeof p.keys!=="object") return;
+    const done = await readJSON("lifelist:moves") || [];
+    if(done.includes(p.id)) return;
+    const keys = p.keys, mine = await readJSON(INDEX_KEY), first = await readJSON(KEY);
+    const empty = !mine && !(first && Array.isArray(first.entries) && first.entries.length);
+    let n = 0;
+    if(empty){
+      for(const [k,v] of Object.entries(keys)) if(/^lifelist:(v1|lists|prefs|list:[\w-]+)$/.test(k) && typeof v==="string"){ await store.set(k,v); }
+      try{ n = JSON.parse(keys[INDEX_KEY] || "null")?.lists?.length || (keys[KEY] ? 1 : 0); }catch(e){ n = 1; }
+    }else{
+      const idx = mine || { lists:[{id:"main",name:"Life list",key:KEY}], current:"main" };
+      let theirs; try{ theirs = JSON.parse(keys[INDEX_KEY] || "null"); }catch(e){}
+      const their = theirs && Array.isArray(theirs.lists) ? theirs.lists : [{id:"main",name:"Life list",key:KEY}];
+      for(const l of their){
+        if(!l || typeof keys[l.key]!=="string") continue;
+        const id = Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        idx.lists.push({ id, name:(l.name||"Life list")+" (moved)", key:"lifelist:list:"+id });
+        await store.set("lifelist:list:"+id, keys[l.key]); n++;
+      }
+      await store.set(INDEX_KEY, JSON.stringify(idx));
+    }
+    done.push(p.id); await store.set("lifelist:moves", JSON.stringify(done));
+    if(n) setTimeout(()=>toast(n===1 ? "Your list moved here from the old address" : n+" lists moved here from the old address", null), 900);
+  }
+
   async function load(){
+    try{ await takeMove(); }catch(e){}
     const idx = await readJSON(INDEX_KEY);
     if(idx && Array.isArray(idx.lists) && idx.lists.length){
       lists = { lists: idx.lists.filter(l=>l && l.id && l.key), current: idx.current };

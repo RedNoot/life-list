@@ -1,0 +1,12 @@
+name = "lifelist"
+compatibility_date = "2026-10-01"
+
+# lifelist.robmakes.app is the address to share (robmakes.app/lifelist sends people here, by way of
+# the old copy at robmakes.app/apps/life-list/, which carries any lists saved there across).
+routes = [{ pattern = "lifelist.robmakes.app", custom_domain = true }]
+workers_dev = true
+
+# No server code: just the files. npm run deploy uploads a stamped copy from .deploy/site
+# (see scripts/deploy.mjs); this is for `npx wrangler dev`.
+[assets]
+directory = "."

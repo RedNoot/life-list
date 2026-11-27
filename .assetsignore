@@ -1,0 +1,10 @@
+.git
+.deploy
+.wrangler
+node_modules
+scripts
+README.md
+package.json
+wrangler.toml
+.gitignore
+.assetsignore

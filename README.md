@@ -84,12 +84,24 @@ Then open <http://localhost:8000>.
 | `app-reporter.js` | Crash reporting (AppReporter browser kit) |
 | `icons/` | App icons (SVG, plus PNGs for Android and iOS) |
 
-## In the portfolio
+## Live
 
-This app is one of the zones in the
-[isometric portfolio](https://github.com/RedNoot/portfolio), which serves a
-copy of these files from `/apps/life-list/`. This repo is the source of truth:
-make changes here, then copy the files across.
+https://lifelist.robmakes.app, a Cloudflare Worker that serves these files
+(`wrangler.toml`; backup address lifelist.app-reporter-relay.workers.dev).
+Deploy with `npm run deploy`: it refuses uncommitted changes and stamps the
+AppReporter version as `<commits>-<sha>`. Pushing doesn't deploy.
+
+Until 2026-11-27 the app ran as a copy inside the
+[portfolio](https://github.com/RedNoot/portfolio) at `/apps/life-list/`. That
+copy is now a mover: it packs the lists saved on robmakes.app into the link's
+`#move=` fragment and sends you here, where `takeMove()` in `index.html` adds
+them (into an empty browser as they were, otherwise as extra "(moved)" lists,
+never twice). The old lists stay on robmakes.app as a fallback. The portfolio
+zone and robmakes.app/lifelist still go through the mover.
+
+On iPhone a home screen app has its own storage: open the old home screen
+icon once (it moves the lists to Safari's copy of the new address), then add
+lifelist.robmakes.app to the home screen and restore a backup there if needed.
 
 ## Later
 

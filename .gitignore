@@ -1,2 +1,5 @@
 .DS_Store
 Thumbs.db
+.deploy/
+.wrangler/
+node_modules/
